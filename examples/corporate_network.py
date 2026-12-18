@@ -8,10 +8,16 @@ import httpx
 from cartiq import AsyncCartIQ, CartIQ
 
 
-def make_ssl_context(cafile: str | None = None) -> ssl.SSLContext:
+def make_ssl_context(
+    cafile: str | None = None,
+    cert: tuple[str, str] | None = None,
+) -> ssl.SSLContext:
     # To use the OS trust store instead of a PEM bundle, install `truststore`
     # and return `truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)`.
-    return ssl.create_default_context(cafile=cafile)
+    ctx = ssl.create_default_context(cafile=cafile)
+    if cert is not None:
+        ctx.load_cert_chain(*cert)
+    return ctx
 
 
 def run_sync(
@@ -19,10 +25,10 @@ def run_sync(
     cafile: str | None = None,
     cert: tuple[str, str] | None = None,
 ) -> None:
-    ctx = make_ssl_context(cafile)
+    ctx = make_ssl_context(cafile, cert)
     # Caller-owned http_client: CartIQ.close() will not close `http`.
     with (
-        httpx.Client(proxy=proxy, verify=ctx, cert=cert) as http,
+        httpx.Client(proxy=proxy, verify=ctx) as http,
         CartIQ(http_client=http) as cartiq,
     ):
         grammar = cartiq.describe()
@@ -34,9 +40,9 @@ async def run_async(
     cafile: str | None = None,
     cert: tuple[str, str] | None = None,
 ) -> None:
-    ctx = make_ssl_context(cafile)
+    ctx = make_ssl_context(cafile, cert)
     async with (
-        httpx.AsyncClient(proxy=proxy, verify=ctx, cert=cert) as http,
+        httpx.AsyncClient(proxy=proxy, verify=ctx) as http,
         AsyncCartIQ(http_client=http) as cartiq,
     ):
         grammar = await cartiq.describe()

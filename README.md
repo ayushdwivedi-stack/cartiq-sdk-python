@@ -100,15 +100,12 @@ import httpx
 from cartiq import CartIQ
 
 ctx = ssl.create_default_context(cafile="/path/to/corporate-ca.pem")
+ctx.load_cert_chain("/path/to/client.crt", "/path/to/client.key")  # mTLS, optional
 # Or use the OS certificate store via the `truststore` package:
 # import truststore
 # ctx = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 
-with httpx.Client(
-    proxy="http://proxy.corp.local:8080",
-    verify=ctx,
-    cert=("/path/to/client.crt", "/path/to/client.key"),
-) as http:
+with httpx.Client(proxy="http://proxy.corp.local:8080", verify=ctx) as http:
     cartiq = CartIQ(http_client=http)
     print(cartiq.describe()["hard_facets"])
 ```
